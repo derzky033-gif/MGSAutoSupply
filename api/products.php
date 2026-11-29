@@ -139,6 +139,31 @@ switch ($action) {
         echo json_encode($stmt->fetchAll());
         break;
 
+    case 'create_category':
+        requireRole(['admin', 'inventory_manager']);
+        $name = sanitize($_POST['name'] ?? '');
+        if (empty($name)) {
+            echo json_encode(['error' => 'Category name is required']);
+            exit;
+        }
+
+        $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $name), '-'));
+        $check = $pdo->prepare("SELECT id FROM categories WHERE slug = ? OR LOWER(name) = LOWER(?)");
+        $check->execute([$slug, $name]);
+        if ($check->fetch()) {
+            echo json_encode(['error' => 'Category already exists']);
+            exit;
+        }
+
+        $sortOrder = (int)$pdo->query("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories")->fetchColumn();
+        $stmt = $pdo->prepare("INSERT INTO categories (name, slug, icon, sort_order) VALUES (?, ?, 'fa-tag', ?)");
+        $stmt->execute([$name, $slug, $sortOrder]);
+        $newId = $pdo->lastInsertId();
+
+        logActivity($pdo, 'category_created', "Created category: $name");
+        echo json_encode(['success' => true, 'category' => ['id' => $newId, 'name' => $name, 'slug' => $slug]]);
+        break;
+
     case 'next_sku':
         $categoryId = (int)($_GET['category_id'] ?? 1);
         $prefixes = [
@@ -156,7 +181,15 @@ switch ($action) {
             12 => 'SHK',
             13 => 'CTL'
         ];
-        $prefix = $prefixes[$categoryId] ?? 'PRD';
+        if (isset($prefixes[$categoryId])) {
+            $prefix = $prefixes[$categoryId];
+        } else {
+            $catStmt = $pdo->prepare("SELECT name FROM categories WHERE id = ?");
+            $catStmt->execute([$categoryId]);
+            $catName = $catStmt->fetchColumn() ?: 'PRD';
+            $clean = preg_replace('/[^A-Za-z]/', '', $catName);
+            $prefix = strtoupper(substr($clean ?: 'PRD', 0, 3));
+        }
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM products WHERE category_id = ?");
         $stmt->execute([$categoryId]);
         $num = (int)$stmt->fetchColumn() + 1;
