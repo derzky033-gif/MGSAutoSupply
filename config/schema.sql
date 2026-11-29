@@ -1,6 +1,15 @@
 CREATE DATABASE IF NOT EXISTS mgs_auto_supply;
 USE mgs_auto_supply;
 
+DROP TABLE IF EXISTS activity_log;
+DROP TABLE IF EXISTS stock_adjustments;
+DROP TABLE IF EXISTS sale_items;
+DROP TABLE IF EXISTS sales;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS roles;
+
 CREATE TABLE roles (
     id INT AUTO_INCREMENT PRIMARY KEY,
     role_name VARCHAR(50) NOT NULL UNIQUE,
@@ -105,9 +114,9 @@ INSERT INTO roles (role_name, description) VALUES
 ('inventory_manager', 'Inventory management, stock adjustments, product management');
 
 INSERT INTO users (username, password, full_name, email, role_id) VALUES
-('admin', '$2y$10$8KzQ1xJ5F8VZ9e0N3v7Yy.JkL2mN4oP6qR8sT0uV2wX4yZ6aB8cD', 'System Administrator', 'admin@mgsautosupply.com', 1),
-('cashier1', '$2y$10$8KzQ1xJ5F8VZ9e0N3v7Yy.JkL2mN4oP6qR8sT0uV2wX4yZ6aB8cD', 'Maria Santos', 'maria@mgsautosupply.com', 2),
-('inventory1', '$2y$10$8KzQ1xJ5F8VZ9e0N3v7Yy.JkL2mN4oP6qR8sT0uV2wX4yZ6aB8cD', 'Juan Reyes', 'juan@mgsautosupply.com', 3);
+('admin', '$2y$10$ZDuMAUDhOHrQr9CZPumL/ORVG3dqjomWcHS7ux/eIEFKNbkeXeSZO', 'System Administrator', 'admin@mgsautosupply.com', 1),
+('cashier1', '$2y$10$ZDuMAUDhOHrQr9CZPumL/ORVG3dqjomWcHS7ux/eIEFKNbkeXeSZO', 'Maria Santos', 'maria@mgsautosupply.com', 2),
+('inventory1', '$2y$10$ZDuMAUDhOHrQr9CZPumL/ORVG3dqjomWcHS7ux/eIEFKNbkeXeSZO', 'Juan Reyes', 'juan@mgsautosupply.com', 3);
 
 INSERT INTO categories (name, slug, description, icon, sort_order) VALUES
 ('Oil Filters', 'oil-filters', 'Engine oil filters for various vehicle makes and models', 'fa-oil-can', 1),
