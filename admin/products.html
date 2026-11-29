@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products - MGS Auto Supply</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/AutoSupply/assets/css/style.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <div class="sidebar-overlay"></div>
+        <aside class="sidebar" id="sidebar"></aside>
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+                    <h1 class="page-title">Products</h1>
+                </div>
+                <div class="topbar-right">
+                    <div class="user-info">
+                        <div class="user-avatar" id="userAvatar"></div>
+                        <div class="user-details">
+                            <div class="user-name" id="userName"></div>
+                            <div class="user-role" id="userRole"></div>
+                        </div>
+                    </div>
+                    <a href="/AutoSupply/api/logout.php" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                </div>
+            </header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-boxes-stacked"></i> Product Management</h2>
+                        <div class="card-actions">
+                            <button class="btn btn-primary btn-sm" onclick="openProductModal()"><i class="fas fa-plus"></i> Add Product</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="search-bar">
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search by name or SKU...">
+                            <select class="form-control" id="categoryFilter" style="max-width:220px;">
+                                <option value="">All Categories</option>
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Image</th>
+                                        <th>SKU</th>
+                                        <th>Name</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Cost</th>
+                                        <th>Stock</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="productsTable"></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination" id="pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="productModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add Product</h3>
+                <button class="modal-close" onclick="closeModal('productModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="productForm">
+                    <input type="hidden" id="productId">
+                    <div class="form-group">
+                        <label>Product Image</label>
+                        <div class="image-upload-area" id="imagePreview">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Click or drag to upload image<br>Background will be auto-removed</p>
+                            <input type="file" id="productImage" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="productSku">SKU</label>
+                            <input type="text" id="productSku" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="productCategory">Category</label>
+                            <select id="productCategory" class="form-control" required></select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="productName">Product Name</label>
+                        <input type="text" id="productName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="productDescription">Description</label>
+                        <textarea id="productDescription" class="form-control"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="productPrice">Selling Price (₱)</label>
+                            <input type="number" id="productPrice" class="form-control" step="0.01" min="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="productCost">Cost Price (₱)</label>
+                            <input type="number" id="productCost" class="form-control" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="productStock">Stock Quantity</label>
+                            <input type="number" id="productStock" class="form-control" min="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="productReorder">Reorder Level</label>
+                            <input type="number" id="productReorder" class="form-control" min="0" value="5" required>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('productModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveProduct()"><i class="fas fa-save"></i> Save Product</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/AutoSupply/assets/js/app.js"></script>
+    <script src="/AutoSupply/assets/js/sidebar.js"></script>
+    <script>
+        let currentPage = 1;
+        let categories = [];
+
+        async function init() {
+            const user = await checkAuth();
+            if (!user) return;
+
+            document.getElementById('userName').textContent = user.full_name;
+            document.getElementById('userRole').textContent = user.role;
+            document.getElementById('userAvatar').textContent = user.full_name.charAt(0).toUpperCase();
+            renderSidebar(user.role);
+
+            await loadCategories();
+            loadProducts();
+            setupImageUpload('productImage', 'imagePreview');
+
+            document.getElementById('searchInput').addEventListener('input', debounce(() => {
+                currentPage = 1;
+                loadProducts();
+            }, 300));
+
+            document.getElementById('categoryFilter').addEventListener('change', () => {
+                currentPage = 1;
+                loadProducts();
+            });
+        }
+
+        async function loadCategories() {
+            const data = await apiRequest('/AutoSupply/api/products.php?action=categories');
+            if (data) {
+                categories = data;
+                const filter = document.getElementById('categoryFilter');
+                const select = document.getElementById('productCategory');
+
+                data.forEach(cat => {
+                    filter.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                    select.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                });
+            }
+        }
+
+        async function loadProducts() {
+            const search = document.getElementById('searchInput').value;
+            const category = document.getElementById('categoryFilter').value;
+            const data = await apiRequest(`/AutoSupply/api/products.php?action=list&page=${currentPage}&search=${encodeURIComponent(search)}&category=${category}`);
+            if (!data) return;
+
+            const tbody = document.getElementById('productsTable');
+
+            if (data.products.length === 0) {
+                tbody.innerHTML = `
+                    <tr><td colspan="9">
+                        <div class="empty-state">
+                            <i class="fas fa-box-open"></i>
+                            <h3>No products found</h3>
+                            <p>Try adjusting your search or add a new product</p>
+                        </div>
+                    </td></tr>`;
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = data.products.map(p => {
+                const stockClass = p.stock_quantity <= 0 ? 'badge-danger' : p.stock_quantity <= p.reorder_level ? 'badge-warning' : 'badge-success';
+                const stockLabel = p.stock_quantity <= 0 ? 'OUT' : p.stock_quantity <= p.reorder_level ? 'LOW' : 'OK';
+                const imgSrc = p.image_path || '/AutoSupply/assets/img/icons/no-image.svg';
+
+                return `
+                    <tr>
+                        <td><img src="${imgSrc}" class="product-img" alt="${p.name}" onerror="this.src='/AutoSupply/assets/img/icons/no-image.svg'"></td>
+                        <td><code>${p.sku}</code></td>
+                        <td><strong>${p.name}</strong></td>
+                        <td>${p.category_name}</td>
+                        <td>${formatCurrency(p.price)}</td>
+                        <td>${formatCurrency(p.cost_price)}</td>
+                        <td><strong>${p.stock_quantity}</strong></td>
+                        <td><span class="badge ${stockClass}">${stockLabel}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-secondary" onclick="editProduct(${p.id})" title="Edit"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id}, '${p.name.replace(/'/g, "\\'")}')" title="Delete"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            renderPagination(data.pages, data.current_page);
+        }
+
+        function renderPagination(totalPages, current) {
+            const container = document.getElementById('pagination');
+            if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+            let html = `<button ${current === 1 ? 'disabled' : ''} onclick="goToPage(${current - 1})"><i class="fas fa-chevron-left"></i></button>`;
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= current - 2 && i <= current + 2)) {
+                    html += `<button class="${i === current ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+                } else if (i === current - 3 || i === current + 3) {
+                    html += '<button disabled>...</button>';
+                }
+            }
+
+            html += `<button ${current === totalPages ? 'disabled' : ''} onclick="goToPage(${current + 1})"><i class="fas fa-chevron-right"></i></button>`;
+            container.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            loadProducts();
+        }
+
+        function openProductModal(id = null) {
+            document.getElementById('modalTitle').textContent = id ? 'Edit Product' : 'Add Product';
+            document.getElementById('productForm').reset();
+            document.getElementById('productId').value = '';
+            document.getElementById('imagePreview').innerHTML = '<i class="fas fa-cloud-upload-alt"></i><p>Click or drag to upload image<br>Background will be auto-removed</p><input type="file" id="productImage" accept="image/*">';
+            setupImageUpload('productImage', 'imagePreview');
+            openModal('productModal');
+        }
+
+        async function editProduct(id) {
+            const data = await apiRequest(`/AutoSupply/api/products.php?action=get&id=${id}`);
+            if (!data || data.error) return;
+
+            document.getElementById('modalTitle').textContent = 'Edit Product';
+            document.getElementById('productId').value = data.id;
+            document.getElementById('productSku').value = data.sku;
+            document.getElementById('productName').value = data.name;
+            document.getElementById('productDescription').value = data.description || '';
+            document.getElementById('productCategory').value = data.category_id;
+            document.getElementById('productPrice').value = data.price;
+            document.getElementById('productCost').value = data.cost_price;
+            document.getElementById('productStock').value = data.stock_quantity;
+            document.getElementById('productReorder').value = data.reorder_level;
+
+            if (data.image_path) {
+                document.getElementById('imagePreview').innerHTML = `<img src="${data.image_path}" alt="Product"><input type="file" id="productImage" accept="image/*">`;
+                setupImageUpload('productImage', 'imagePreview');
+            }
+
+            openModal('productModal');
+        }
+
+        async function saveProduct() {
+            const id = document.getElementById('productId').value;
+            const formData = new FormData();
+            formData.append('action', id ? 'update' : 'create');
+            if (id) formData.append('id', id);
+            formData.append('sku', document.getElementById('productSku').value);
+            formData.append('name', document.getElementById('productName').value);
+            formData.append('description', document.getElementById('productDescription').value);
+            formData.append('category_id', document.getElementById('productCategory').value);
+            formData.append('price', document.getElementById('productPrice').value);
+            formData.append('cost_price', document.getElementById('productCost').value);
+            formData.append('stock_quantity', document.getElementById('productStock').value);
+            formData.append('reorder_level', document.getElementById('productReorder').value);
+
+            const imageInput = document.getElementById('productImage');
+            if (imageInput && imageInput.files[0]) {
+                formData.append('image', imageInput.files[0]);
+            }
+
+            const data = await apiRequest('/AutoSupply/api/products.php', { method: 'POST', body: formData });
+            if (data && data.success) {
+                showToast(id ? 'Product updated successfully' : 'Product created successfully');
+                closeModal('productModal');
+                loadProducts();
+            }
+        }
+
+        async function deleteProduct(id, name) {
+            if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('id', id);
+
+            const data = await apiRequest('/AutoSupply/api/products.php', { method: 'POST', body: formData });
+            if (data && data.success) {
+                showToast('Product deleted successfully');
+                loadProducts();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
