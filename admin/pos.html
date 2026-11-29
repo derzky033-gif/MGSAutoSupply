@@ -409,11 +409,11 @@
             }
 
             grid.innerHTML = filtered.map(p => {
-                const imgSrc = p.image_path || '/AutoSupply/assets/img/icons/no-image.svg';
+                const imgSrc = p.image_path || '/AutoSupply/assets/img/icons/no-image.png';
                 const oos = p.stock_quantity <= 0 ? 'out-of-stock' : '';
                 return `
                     <div class="pos-product-card ${oos}" onclick="addToCart(${p.id})">
-                        <img src="${imgSrc}" alt="${p.name}" onerror="this.src='/AutoSupply/assets/img/icons/no-image.svg'">
+                        <img src="${imgSrc}" alt="${p.name}" onerror="this.src='/AutoSupply/assets/img/icons/no-image.png'">
                         <h4>${p.name}</h4>
                         <div class="price">${formatCurrency(p.price)}</div>
                         <div class="stock">${p.stock_quantity <= 0 ? 'Out of Stock' : 'Stock: ' + p.stock_quantity}</div>

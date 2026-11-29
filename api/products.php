@@ -144,7 +144,7 @@ switch ($action) {
 }
 
 function handleImageUpload($file) {
-    $allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    $allowedTypes = ['image/jpeg', 'image/png'];
     if (!in_array($file['type'], $allowedTypes)) {
         return null;
     }
