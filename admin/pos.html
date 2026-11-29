@@ -516,11 +516,16 @@
             if (cart.length === 0) return;
             const total = getTotal();
             document.getElementById('paymentTotal').textContent = formatCurrency(total);
-            document.getElementById('amountPaid').value = '';
+            const amountPaidInput = document.getElementById('amountPaid');
+            amountPaidInput.value = '';
             document.getElementById('changeRow').style.display = 'none';
             document.getElementById('paymentMethod').value = 'cash';
             document.getElementById('cashGroup').style.display = 'block';
             openModal('paymentModal');
+            setTimeout(() => {
+                amountPaidInput.focus();
+                amountPaidInput.select();
+            }, 50);
         }
 
         function calculateChange() {
