@@ -161,6 +161,12 @@
                 currentPage = 1;
                 loadProducts();
             });
+
+            document.getElementById('productCategory').addEventListener('change', () => {
+                if (!document.getElementById('productId').value) {
+                    generateNextSku();
+                }
+            });
         }
 
         async function loadCategories() {
@@ -246,12 +252,24 @@
             loadProducts();
         }
 
+        async function generateNextSku() {
+            const categoryId = document.getElementById('productCategory').value;
+            if (!categoryId) return;
+            const data = await apiRequest(`/AutoSupply/api/products.php?action=next_sku&category_id=${categoryId}`);
+            if (data && data.sku) {
+                document.getElementById('productSku').value = data.sku;
+            }
+        }
+
         function openProductModal(id = null) {
             document.getElementById('modalTitle').textContent = id ? 'Edit Product' : 'Add Product';
             document.getElementById('productForm').reset();
             document.getElementById('productId').value = '';
             document.getElementById('imagePreview').innerHTML = '<i class="fas fa-cloud-upload-alt"></i><p>Click or drag to upload PNG or JPG<br>Background will be auto-removed</p><input type="file" id="productImage" accept="image/png, image/jpeg">';
             setupImageUpload('productImage', 'imagePreview');
+            if (!id) {
+                generateNextSku();
+            }
             openModal('productModal');
         }
 

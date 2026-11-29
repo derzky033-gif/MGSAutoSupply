@@ -139,6 +139,41 @@ switch ($action) {
         echo json_encode($stmt->fetchAll());
         break;
 
+    case 'next_sku':
+        $categoryId = (int)($_GET['category_id'] ?? 1);
+        $prefixes = [
+            1 => 'OIL',
+            2 => 'FUEL',
+            3 => 'SPK',
+            4 => 'BELT',
+            5 => 'BRK',
+            6 => 'ROT',
+            7 => 'CAL',
+            8 => 'BAT',
+            9 => 'SEN',
+            10 => 'FUS',
+            11 => 'BLB',
+            12 => 'SHK',
+            13 => 'CTL'
+        ];
+        $prefix = $prefixes[$categoryId] ?? 'PRD';
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM products WHERE category_id = ?");
+        $stmt->execute([$categoryId]);
+        $num = (int)$stmt->fetchColumn() + 1;
+
+        do {
+            $sku = $prefix . '-' . str_pad($num, 3, '0', STR_PAD_LEFT);
+            $check = $pdo->prepare("SELECT id FROM products WHERE sku = ?");
+            $check->execute([$sku]);
+            $exists = $check->fetch();
+            if ($exists) {
+                $num++;
+            }
+        } while ($exists);
+
+        echo json_encode(['sku' => $sku]);
+        break;
+
     default:
         echo json_encode(['error' => 'Invalid action']);
 }
