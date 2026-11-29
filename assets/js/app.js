@@ -80,6 +80,51 @@ function initSidebar() {
             link.classList.add('active');
         }
     });
+
+    initLogoutConfirmation();
+}
+
+function initLogoutConfirmation() {
+    const logoutBtn = document.querySelector('.btn-logout');
+    if (!logoutBtn) return;
+
+    logoutBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const targetUrl = this.getAttribute('href');
+        const hasPendingCart = typeof cart !== 'undefined' && Array.isArray(cart) && cart.length > 0;
+        const message = hasPendingCart
+            ? `You still have ${cart.length} item(s) in your POS cart. Are you sure you want to log out?`
+            : 'Are you sure you want to log out of your account?';
+
+        let modal = document.getElementById('logoutConfirmModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'logoutConfirmModal';
+            modal.className = 'modal-overlay';
+            modal.innerHTML = `
+                <div class="modal" style="max-width:400px;">
+                    <div class="modal-header">
+                        <h3><i class="fas fa-sign-out-alt"></i> Confirm Logout</h3>
+                        <button class="modal-close" onclick="closeModal('logoutConfirmModal')">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <p id="logoutConfirmMessage" style="font-size:14px;color:var(--text);"></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeModal('logoutConfirmModal')">Cancel</button>
+                        <button class="btn btn-danger" id="confirmLogoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        document.getElementById('logoutConfirmMessage').textContent = message;
+        document.getElementById('confirmLogoutBtn').onclick = function() {
+            window.location.href = targetUrl;
+        };
+        openModal('logoutConfirmModal');
+    });
 }
 
 function openModal(id) {
