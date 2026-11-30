@@ -92,4 +92,4 @@ Planned features for the remaining 50% include printable receipts, sales history
 
 ## Author
 
-Developed by **[Pangalan ng Developer]** for MGS Auto Supply.
+Developed by **[Aki, Relos, James]** for MGS Auto Supply.s
