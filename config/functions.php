@@ -42,9 +42,11 @@ function logActivity($pdo, $action, $details = '') {
 
 function generateInvoiceNumber($pdo) {
     $prefix = 'MGS-' . date('Ymd') . '-';
-    $stmt = $pdo->query("SELECT COUNT(*) as cnt FROM sales WHERE DATE(created_at) = CURDATE()");
-    $count = $stmt->fetch()['cnt'] + 1;
-    return $prefix . str_pad($count, 4, '0', STR_PAD_LEFT);
+    $stmt = $pdo->prepare("SELECT invoice_number FROM sales WHERE invoice_number LIKE ? ORDER BY id DESC LIMIT 1");
+    $stmt->execute([$prefix . '%']);
+    $last = $stmt->fetchColumn();
+    $next = $last ? ((int)substr($last, strlen($prefix)) + 1) : 1;
+    return $prefix . str_pad($next, 4, '0', STR_PAD_LEFT);
 }
 
 function sanitize($input) {
